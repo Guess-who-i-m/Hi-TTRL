@@ -1,0 +1,58 @@
+hydra:
+  searchpath:
+    - file://verl/trainer/config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+ttrl:
+  # Whether to enable TTRL, refer to (https://arxiv.org/abs/2504.16084)
+  enable: false
+
+  # Number of rollouts per prompt, used for actual training
+  n_samples_per_prompt: ${actor_rollout_ref.rollout.n}
+
+  # Number of rollouts per prompt, used for label voting
+  n_votes_per_prompt: ${actor_rollout_ref.rollout.n}
+
+  # Two-phase adaptive Hint sampling (Hi-TTRL). When enable=true, n_votes_per_prompt
+  # is ignored. Normal prompts use phase1_n_samples rollouts; prompts whose
+  # consistency falls into an enabled trigger branch use n_total rollouts
+  # (phase1 + phase2). Phase-2 training sequences include the generated Hint as
+  # the response prefix: original_prompt -> hint + continuation.
+  adaptive_hint:
+    enable: false
+    # Independent toggles for the two trigger branches (low / high consistency).
+    enable_low: true
+    enable_high: true
+    # Phase 1: standard rollout with this many samples per prompt.
+    phase1_n_samples: 16
+    # Consistency-ratio thresholds.
+    low_threshold: 0.25
+    high_threshold: 0.75
+    # Hint generation (alpha-power importance resampling). alpha sharpens the
+    # low-consensus anchor hint; high_alpha flattens high-consensus exploratory
+    # hints.
+    alpha: 4.0
+    high_alpha: 0.25
+    hint_block_size: 128
+    low_num_blocks: 4
+    high_num_blocks: 2
+    num_hints_high: 4
+    hint_num_samples: 16
+    # Phase-2 sampling counts.
+    phase2_n_low: 16
+    phase2_n_per_hint_high: 4
+    # High-consensus phase-2 decoding. When enabled, stage2 for high-consensus
+    # prompts keeps a thresholded top-k token set and samples with p^beta.
+    # Temperature/top-p/top-k and penalties still come from rollout globals.
+    high_phase2_threshold_decoding: false
+    high_phase2_threshold_mode: relative
+    high_phase2_threshold_top_k: 5
+    high_phase2_threshold_delta: 0.01
+    high_phase2_threshold_rho: 0.1
+    high_phase2_threshold_beta: 0.3
+    # Final number of votes for triggered prompts. Normal prompts keep only
+    # phase1_n_samples votes.
+    n_total: 32
